@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, time
+from datetime import UTC, datetime, time
 from enum import Enum
 
 from sqlalchemy import Boolean, DateTime, Enum as SQLAlchemyEnum, ForeignKey, String, Time, UniqueConstraint, Uuid
@@ -26,8 +26,8 @@ class Reminder(Base):
     send_time: Mapped[time] = mapped_column(Time(timezone=False), nullable=False)
     timezone: Mapped[str] = mapped_column(String(64), nullable=False, default="UTC")
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 
 
 class ReminderCourse(Base):
@@ -43,7 +43,7 @@ class NotificationLog(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     reminder_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("reminders.id", ondelete="CASCADE"), nullable=False, index=True)
     course_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("courses.id", ondelete="CASCADE"), nullable=False, index=True)
-    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC))
     scheduled_for: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     message: Mapped[str] = mapped_column(String, nullable=False)
 
