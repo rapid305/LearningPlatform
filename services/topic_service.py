@@ -10,6 +10,7 @@ from models.topics_model import Topic
 from models.users_model import User
 from repository.course_repository import CourseRepository
 from repository.topic_repository import TopicRepository
+from repository.progress_repository import ProgressRepository
 from schemas.topic_schemas import (
     CourseStructureResponse,
     TopicCreate,
@@ -151,6 +152,7 @@ async def create_topic(
         await session.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Circular topic dependency detected")
 
+    await ProgressRepository(session).initialize_new_topic(topic.id, course_id)
     await session.commit()
     await session.refresh(topic)
     return topic

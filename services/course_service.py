@@ -12,6 +12,7 @@ from models.roles_model import Role, UserRoles
 from models.teachers_model import Teacher
 from models.users_model import User
 from repository.course_repository import CourseEnrollmentRepository, CourseRepository
+from repository.progress_repository import ProgressRepository
 from schemas.course_schemas import (
     CourseCreate,
     CourseEnrollmentResponse,
@@ -138,7 +139,10 @@ async def enroll_in_course(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Course already selected")
 
     enrollment = CourseEnrollment(user_id=current_user.id, course_id=course_id)
-    return await repository.create(enrollment)
+    enrollment = await repository.create(enrollment)
+    await ProgressRepository(session).initialize_course(current_user.id, course_id)
+    await session.commit()
+    return enrollment
 
 
 @router.delete("/{course_id}/enroll", status_code=status.HTTP_204_NO_CONTENT)

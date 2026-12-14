@@ -19,6 +19,7 @@ from models.students_model import Student
 from models.courses_model import Course
 from models.course_enrollments_model import CourseEnrollment
 from models.topics_model import Topic, TopicPrerequisite
+from models.progress_model import CourseProgress, TopicProgress
 target_metadata = Base.metadata
 
 
