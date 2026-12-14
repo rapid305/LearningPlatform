@@ -1,5 +1,7 @@
 from uuid import UUID
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -11,6 +13,7 @@ class User(BaseModel):
     first_name: str = Field(min_length=1)
     last_name: str = Field(min_length=1)
     age: int = Field(gt=0)
+    role: Literal["student", "teacher", "admin"] = "student"
 
 
 class UserLogin(BaseModel):

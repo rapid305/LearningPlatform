@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.connection import get_session
 from models.roles_model import Role, UserRoles
+from models.teachers_model import Teacher
 from models.users_model import User
 from repository.user_repository import UserRepository
 from schemas.login_schemas import Token, TokenData
@@ -92,10 +93,11 @@ async def register(
     if await repository.get_by_email(email):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="User already exists")
 
-    result = await session.execute(select(Role).where(Role.roles == UserRoles.STUDENT))
+    requested_role = UserRoles.TEACHER if user_data.role == "teacher" else UserRoles.STUDENT
+    result = await session.execute(select(Role).where(Role.roles == requested_role))
     role = result.scalar_one_or_none()
     if role is None:
-        role = Role(roles=UserRoles.STUDENT)
+        role = Role(roles=requested_role)
         session.add(role)
         await session.flush()
 
@@ -107,7 +109,12 @@ async def register(
         last_name=user_data.last_name,
         age=user_data.age,
     )
-    return await repository.create(user)
+    user = await repository.create(user)
+    if requested_role == UserRoles.TEACHER:
+        teacher = Teacher(user_id=user.id)
+        session.add(teacher)
+        await session.commit()
+    return user
 
 
 @router.post("/login", response_model=Token)

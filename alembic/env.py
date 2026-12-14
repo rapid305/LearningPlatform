@@ -16,6 +16,8 @@ from models.roles_model import Role
 from models.users_model import User
 from models.teachers_model import Teacher
 from models.students_model import Student
+from models.courses_model import Course
+from models.course_enrollments_model import CourseEnrollment
 target_metadata = Base.metadata
 
 
