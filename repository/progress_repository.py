@@ -91,7 +91,8 @@ class ProgressRepository:
         result = await self.db.execute(
             select(CourseProgress.user_id).where(CourseProgress.course_id == course_id)
         )
-        for user_id in result.scalars().all():
+        user_ids = list(result.scalars().all())
+        for user_id in user_ids:
             existing = await self.get_topic_progress(user_id, topic_id)
             if existing is None:
                 self.db.add(TopicProgress(
@@ -101,6 +102,8 @@ class ProgressRepository:
                     status=TopicProgressStatus.NOT_STARTED,
                 ))
         await self.db.flush()
+        for user_id in user_ids:
+            await self.recalculate_course_progress(user_id, course_id)
 
     async def update_topic_status(
         self,

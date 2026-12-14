@@ -2,10 +2,12 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.connection import get_session
 from models.courses_model import Course
+from models.progress_model import CourseProgress
 from models.topics_model import Topic
 from models.users_model import User
 from repository.course_repository import CourseRepository
@@ -217,4 +219,14 @@ async def delete_topic(
     if topic is None or topic.course_id != course_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
     await repository.delete(topic)
+
+    progress_repository = ProgressRepository(session)
+    course_progress_result = await session.execute(
+        select(CourseProgress.user_id).where(CourseProgress.course_id == course_id)
+    )
+    user_ids = list(course_progress_result.scalars().all())
+    await session.flush()
+    for user_id in user_ids:
+        await progress_repository.recalculate_course_progress(user_id, course_id)
+
     await session.commit()
