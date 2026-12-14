@@ -4,7 +4,12 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.progress_model import CourseProgress, TopicProgress, TopicProgressStatus
+from models.progress_model import (
+    CourseProgress,
+    TopicKnowledgeStatus,
+    TopicProgress,
+    TopicProgressStatus,
+)
 from models.topics_model import Topic
 
 
@@ -136,6 +141,44 @@ class ProgressRepository:
         await self.db.refresh(progress)
         return progress
 
+    async def update_manual_status(
+        self,
+        user_id: UUID,
+        topic_id: UUID,
+        course_id: UUID,
+        manual_status: TopicKnowledgeStatus,
+    ) -> TopicProgress:
+        progress = await self.get_topic_progress(user_id, topic_id)
+        if progress is None:
+            progress = TopicProgress(
+                user_id=user_id,
+                course_id=course_id,
+                topic_id=topic_id,
+                status=TopicProgressStatus.NOT_STARTED,
+            )
+            self.db.add(progress)
+
+        now = datetime.now(UTC)
+        progress.manual_status = manual_status
+        progress.manual_updated_at = now
+        progress.updated_at = now
+
+        if manual_status == TopicKnowledgeStatus.KNOW:
+            progress.status = TopicProgressStatus.COMPLETED
+            if progress.started_at is None:
+                progress.started_at = now
+            progress.completed_at = now
+        else:
+            progress.status = TopicProgressStatus.NOT_STARTED
+            progress.started_at = None
+            progress.completed_at = None
+
+        await self.db.flush()
+        await self.recalculate_course_progress(user_id, course_id)
+        await self.db.commit()
+        await self.db.refresh(progress)
+        return progress
+
     async def recalculate_course_progress(self, user_id: UUID, course_id: UUID) -> CourseProgress:
         course_progress = await self.get_course_progress(user_id, course_id)
         if course_progress is None:
@@ -155,13 +198,19 @@ class ProgressRepository:
         else:
             topic_ids = [topic.id for topic in topics]
             progress_result = await self.db.execute(
-                select(TopicProgress.status).where(
+                select(TopicProgress).where(
                     TopicProgress.user_id == user_id,
                     TopicProgress.topic_id.in_(topic_ids),
                 )
             )
-            statuses = list(progress_result.scalars().all())
-            completed = sum(status == TopicProgressStatus.COMPLETED for status in statuses)
+            progress_items = list(progress_result.scalars().all())
+            progress_by_topic = {item.topic_id: item for item in progress_items}
+            completed = sum(
+                progress_by_topic[topic.id].effective_status == TopicProgressStatus.COMPLETED
+                if topic.id in progress_by_topic
+                else False
+                for topic in topics
+            )
             course_progress.progress_percent = round(completed / len(topics) * 100, 2)
             course_progress.completed_at = datetime.now(UTC) if completed == len(topics) else None
 

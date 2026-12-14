@@ -3,13 +3,19 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from models.progress_model import TopicProgressStatus
+from models.progress_model import TopicKnowledgeStatus, TopicProgressStatus
 
 
 class TopicProgressUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     status: TopicProgressStatus
+
+
+class TopicKnowledgeUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: TopicKnowledgeStatus
 
 
 class TopicProgressResponse(BaseModel):
@@ -20,6 +26,9 @@ class TopicProgressResponse(BaseModel):
     status: TopicProgressStatus
     started_at: datetime | None
     completed_at: datetime | None
+    manual_status: TopicKnowledgeStatus | None
+    manual_updated_at: datetime | None
+    effective_status: TopicProgressStatus
     updated_at: datetime
 
 

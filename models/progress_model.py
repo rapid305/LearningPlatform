@@ -14,6 +14,11 @@ class TopicProgressStatus(str, Enum):
     COMPLETED = "COMPLETED"
 
 
+class TopicKnowledgeStatus(str, Enum):
+    KNOW = "KNOW"
+    DONT_KNOW = "DON'T KNOW"
+
+
 class CourseProgress(Base):
     __tablename__ = "course_progress"
 
@@ -46,7 +51,20 @@ class TopicProgress(Base):
     )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    manual_status: Mapped[TopicKnowledgeStatus | None] = mapped_column(
+        SQLAlchemyEnum(TopicKnowledgeStatus, name="topic_knowledge_status", create_constraint=True),
+        nullable=True,
+    )
+    manual_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
+
+    @property
+    def effective_status(self) -> TopicProgressStatus:
+        if self.manual_status == TopicKnowledgeStatus.KNOW:
+            return TopicProgressStatus.COMPLETED
+        if self.manual_status == TopicKnowledgeStatus.DONT_KNOW:
+            return TopicProgressStatus.NOT_STARTED
+        return self.status
 
     __table_args__ = (
         ForeignKeyConstraint(

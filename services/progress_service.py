@@ -15,6 +15,7 @@ from repository.topic_repository import TopicRepository
 from schemas.progress_schemas import (
     CourseProgressDetailsResponse,
     CourseProgressResponse,
+    TopicKnowledgeUpdate,
     TopicProgressResponse,
     TopicProgressUpdate,
 )
@@ -106,5 +107,29 @@ async def update_topic_progress(
         topic_id=topic_id,
         course_id=course_id,
         status=data.status,
+    )
+    return TopicProgressResponse.model_validate(progress)
+
+
+@router.patch("/courses/{course_id}/topics/{topic_id}/knowledge", response_model=TopicProgressResponse)
+async def update_manual_topic_knowledge(
+    course_id: UUID,
+    topic_id: UUID,
+    data: TopicKnowledgeUpdate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+):
+    await require_course_enrollment(session, current_user, course_id)
+
+    topic = await TopicRepository(session).get(topic_id)
+    if not isinstance(topic, Topic) or topic.course_id != course_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+
+    repository = ProgressRepository(session)
+    progress = await repository.update_manual_status(
+        user_id=current_user.id,
+        topic_id=topic_id,
+        course_id=course_id,
+        manual_status=data.status,
     )
     return TopicProgressResponse.model_validate(progress)
