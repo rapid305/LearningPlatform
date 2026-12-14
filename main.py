@@ -1,13 +1,11 @@
 from fastapi import FastAPI
 
-app = FastAPI()
+from services.auth_service import router
+
+app = FastAPI(title="Learning Platform")
+app.include_router(router)
 
 
 @app.get("/")
 async def root():
     return {"message": "Hello World"}
-
-
-@app.get("/hello/{name}")
-async def say_hello(name: str):
-    return {"message": f"Hello {name}"}
