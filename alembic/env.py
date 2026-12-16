@@ -16,6 +16,11 @@ from models.roles_model import Role
 from models.users_model import User
 from models.teachers_model import Teacher
 from models.students_model import Student
+from models.courses_model import Course
+from models.course_enrollments_model import CourseEnrollment
+from models.topics_model import Topic, TopicPrerequisite
+from models.progress_model import CourseProgress, TopicProgress
+from models.reminders_model import Reminder, ReminderCourse, NotificationLog
 target_metadata = Base.metadata
 
 
